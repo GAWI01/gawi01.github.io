@@ -1,35 +1,26 @@
-# gawi01.github.io
+# GAWI — technical portfolio
 
-Personal cybersecurity and software portfolio at [gawi.no](https://gawi.no), built as a 3D arcade you walk into.
+Personal technical portfolio at https://gawi.no for Gabriel Witzøe. Static, responsive HTML/CSS/JavaScript; no backend, trackers, external font dependencies or arcade. The previous implementation remains available in Git history.
 
-Each arcade machine is a section (About, Projects, Fantasy Football AI, Bajazzo, Contact). Click one and the camera flies up to it until its screen fills the window and becomes the page. Back (button, `Esc` or the browser) flies you out again.
+## Development
 
-The room also has things to play with:
-
-- **Snake** (`#/snake`): a working Snake machine, standing in the arc with the section cabinets. Arrow keys, WASD, swipe or the on-screen pad. The same game is playable in the 2D site.
-- **Hoops** (`#/hoops`): a pop-a-shot basketball machine. Hold to charge, let go in the green, aim with the mouse (or drag sideways on touch, arrow keys on a keyboard). 45 seconds, 2 points a basket, best score is remembered.
-- An air hockey table with a ghost match.
-
-## Develop
-
+Node.js 22+:
 ```sh
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # outputs dist/ (includes CNAME)
-npm run preview  # serve the built site
+npm ci
+npm test
+npm run build
+npm run preview
 ```
 
-## How it fits together
+The build writes dist/. Relative links support the existing /gawi-test/ preview path and custom domain. Existing GitHub Pages workflow publishes main; the separate preview workflow supports claude/** branches when its existing token is configured.
 
-- `index.html` holds all the content as plain HTML sections. That is the light 2D site (used without WebGL, on phones and low-end devices, or via the "2D view" button) and the source the arcade screens are filled from, so text only lives in one place.
-- `src/main.js` picks the mode and lazy-loads the 3D app, so the 2D site never downloads Three.js.
-- `src/games/snake.js` is the Snake game, shared by both modes.
-- `src/arcade/` is the 3D room: Three.js, `postprocessing` for bloom/tone mapping, GSAP for camera flights. Everything (cabinets, neon, screen animations, sound) is generated in code; there are no model or audio files. `hoops.js` has the basketball machine and its small ball physics, `props.js` the air hockey table.
+## Content and evidence
 
-URL options: `?mode=2d` / `?mode=3d` force a mode, `?quality=low|medium|high` forces a render tier, `#/fantasy-football-ai` (or any section id; the old `#/fpl-ai` still works) deep-links straight to a machine.
+- Projects: SigDoctor and Fantasy Football AI, plus a short Bajazzo prototype entry.
+- Lab: simplified offline telemetry classifier and historical forecast metric comparison.
+- Documentation: pinned source references, not a new security audit or validation run.
+- Public CV: printable HTML without private contact details or clearance information.
+- Original images copied without modification from the project repositories; source links appear in case studies. No new program runs.
+- Private PDF reports are intentionally not published by this change; review for personal information before adding public copies.
 
-## Deploy
-
-`.github/workflows/deploy.yml` builds and publishes `dist/` on every push to `main`. In the repository settings, Pages must use **Source: GitHub Actions**.
-
-Work in progress is previewed without touching the live site: `.github/workflows/preview.yml` builds every `claude/**` branch with `BASE_PATH=/gawi-test/` and pushes it to the `gh-pages` branch of the separate `GAWI01/gawi-test` repository. It needs a `PREVIEW_TOKEN` secret (a fine-grained token with Contents read/write on `gawi-test` only); without it, the workflow builds and skips publishing.
+No DNS, email, hosting or domain settings changed. No personal data collection by this site. Existing GitHub Pages deployment behavior is retained.
