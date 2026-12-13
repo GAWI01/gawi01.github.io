@@ -16,11 +16,11 @@ The build writes dist/. Relative links support the existing /gawi-test/ preview 
 
 ## Content and evidence
 
-- Projects: SigDoctor and Fantasy Football AI, plus a short Bajazzo prototype entry.
+- Projects: SigDoctor, Fantasy Football AI, ATLAS (concluded quantitative research) and Bajazzo (private full-stack prototype).
 - Lab: simplified offline telemetry classifier and historical forecast metric comparison.
 - Documentation: pinned source references, not a new security audit or validation run.
 - Public CV: printable HTML without private contact details or clearance information.
-- Original images copied without modification from the project repositories; source links appear in case studies. No new program runs.
+- Original images for SigDoctor and FPL copied without modification; ATLAS and Bajazzo have newly authored SVG diagrams based on reviewed evidence. ATLAS archive tests rerun: 66 passed. No new backtest or Bajazzo test run. Private source and commercial documents excluded.
 - Private PDF reports are intentionally not published by this change; review for personal information before adding public copies.
 
 No DNS, email, hosting or domain settings changed. No personal data collection by this site. Existing GitHub Pages deployment behavior is retained.
