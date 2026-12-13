@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470" role="img" aria-labelledby="title desc">
+  <title id="title">Bachelor project architecture and demonstrated component paths</title>
+  <desc id="desc">The intended end-to-end path connects Elastic collection, Kafka, Spark, Elasticsearch and Kibana, but was not completed as one directly streamed path. Two separate demonstrations connected Kafka to Spark and a Spark sample DataFrame to Elasticsearch and Kibana.</desc>
+  <rect width="700" height="470" rx="10" fill="#ffffff"/>
+  <g font-family="system-ui, sans-serif" fill="#172723">
+    <text x="30" y="38" font-size="20" font-weight="700">Research PoC: evidence boundary</text>
+    <text x="30" y="62" font-size="12" fill="#53635f">Intended architecture and separately documented demonstrations</text>
+    <text x="30" y="102" font-size="12" font-weight="700" fill="#246b55">INTENDED END-TO-END PATH</text>
+    <g text-anchor="middle">
+      <rect x="30" y="122" width="118" height="72" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+      <text x="89" y="148" font-size="13" font-weight="650">Elastic collection</text>
+      <text x="89" y="167" font-size="10" fill="#53635f">Agent planned</text>
+      <text x="89" y="181" font-size="10" fill="#53635f">Beats explored</text>
+      <rect x="174" y="122" width="102" height="72" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+      <text x="225" y="164" font-size="14" font-weight="650">Kafka</text>
+      <rect x="302" y="122" width="118" height="72" rx="7" fill="#183d35" stroke="#183d35"/>
+      <text x="361" y="153" font-size="14" font-weight="650" fill="#ffffff">Spark / PySpark</text>
+      <text x="361" y="173" font-size="10" fill="#dce9e1">stream analysis</text>
+      <rect x="446" y="122" width="112" height="72" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+      <text x="502" y="164" font-size="14" font-weight="650">Elasticsearch</text>
+      <rect x="584" y="122" width="86" height="72" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+      <text x="627" y="164" font-size="14" font-weight="650">Kibana</text>
+    </g>
+    <g stroke="#91a69b" stroke-width="2" stroke-dasharray="6 5" fill="none"><path d="M148 158 H174"/><path d="M276 158 H302"/><path d="M420 158 H446"/><path d="M558 158 H584"/></g>
+    <text x="350" y="218" font-size="11" fill="#53635f" text-anchor="middle">Dashed line: target path; not validated as one direct production stream</text>
+    <text x="30" y="265" font-size="12" font-weight="700" fill="#246b55">DOCUMENTED COMPONENT DEMONSTRATIONS</text>
+    <rect x="30" y="286" width="640" height="64" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+    <text x="50" y="312" font-size="13" font-weight="700">A</text><text x="82" y="312" font-size="13" font-weight="650">Kafka → Spark / PySpark → console result</text><text x="82" y="333" font-size="11" fill="#53635f">CSV-formatted event data; simple MD5 match documented in the report</text>
+    <rect x="30" y="366" width="640" height="64" rx="7" fill="#edf2ee" stroke="#d9dfdb"/>
+    <text x="50" y="392" font-size="13" font-weight="700">B</text><text x="82" y="392" font-size="13" font-weight="650">Spark sample DataFrame → Elasticsearch → Kibana</text><text x="82" y="413" font-size="11" fill="#53635f">Separate write-and-visualise demonstration; not the live output of path A</text>
+    <text x="350" y="454" font-size="10" fill="#53635f" text-anchor="middle">Public summary from private project evidence; operational details excluded.</text>
+  </g>
+</svg>
