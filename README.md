@@ -19,7 +19,7 @@ The build writes dist/. Relative links support the existing /gawi-test/ preview 
 - Projects: Real-Time Threat Detection (private bachelor research), SigDoctor, Fantasy Football AI, ATLAS (concluded quantitative research) and Bajazzo (private full-stack prototype).
 - Lab: simplified offline telemetry classifier and historical forecast metric comparison.
 - Documentation: pinned source references, not a new security audit or validation run.
-- Public CV: printable HTML without private contact details or clearance information.
+- The site focuses on technical projects; CVs are not published.
 - Original images for SigDoctor and FPL copied without modification; the bachelor project, ATLAS and Bajazzo have newly authored SVG diagrams based on reviewed evidence. The bachelor page separates Gabriel's documented Systems Coordinator role from five-person team results and does not claim a complete end-to-end pipeline. ATLAS archive tests rerun: 66 passed. No new backtest or Bajazzo test run. Private source, personal details, internal infrastructure and commercial documents excluded.
 - Private PDF reports are intentionally not published by this change; review for personal information before adding public copies.
 
