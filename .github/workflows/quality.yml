@@ -52,7 +52,7 @@ jobs:
           const path=require('node:path');
           const axe=require.resolve('axe-core/axe.min.js');
           const base='http://127.0.0.1:5173', out=process.env.EVIDENCE_DIR;
-          const routes=['/','/fantasyai/','/projects/','/projects/atlas/','/projects/bajazzo/','/projects/bachelor-real-time-detection/','/projects/fantasy-football-ai/','/projects/sigdoctor/','/lab/','/docs/','/contact/'];
+          const routes=['/','/fantasyai/','/projects/','/projects/atlas/','/projects/bajazzo/','/projects/bachelor-real-time-detection/','/projects/fantasy-football-ai/','/projects/sigdoctor/','/lab/','/lab/evidence/','/docs/','/contact/'];
           (async()=>{
             const b=await chromium.launch();
             const result=[];
@@ -73,7 +73,7 @@ jobs:
                   await p.addScriptTag({path:axe});
                   const a=await p.evaluate(()=>axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
                   result.push({route,width,theme,status:r.status(),overflow,broken,errors,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))});
-                  if([390,1440].includes(width)&&['/','/projects/','/lab/'].includes(route))await p.screenshot({path:path.join(out,(route==='/'?'home':route.replaceAll('/',''))+'-'+width+'-'+theme+'.png')});
+                  if([390,1440].includes(width)&&['/','/projects/','/lab/','/projects/sigdoctor/','/lab/evidence/'].includes(route))await p.screenshot({path:path.join(out,(route==='/'?'home':route.replaceAll('/',''))+'-'+width+'-'+theme+'.png')});
                   p.off('pageerror',listener);
                 }
                 }
@@ -84,6 +84,7 @@ jobs:
                 await p.locator('#theme-choice').selectOption('light');
                 await p.locator('#gallery-next').click();
                 await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft>0);
+                assert.equal(await p.locator('#project-gallery .work-card').count(),5);
                 await p.locator('#project-gallery').focus();
                 await p.keyboard.press('ArrowLeft');
                 await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft<5);
@@ -92,14 +93,16 @@ jobs:
                 await p.locator('#gallery-prev').click();
                 await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft<5);
                 await p.goto(base+'/lab/');
-                await p.locator('#archived-evidence summary').click();
+                await p.locator('a[href="evidence/"]').click();
+                await p.waitForURL(base+'/lab/evidence/');
                 await p.locator('select[name=policy]').selectOption('disabled');
                 assert.equal(await p.locator('#status').innerText(),'BLIND');
                 await p.locator('#metric').selectOption('rmse');
                 assert.equal(await p.locator('#model-num').innerText(),'2.230');
                 await p.goto(base+'/lab/#forecast');
-                assert.equal(await p.locator('#archived-evidence').getAttribute('open'),'');
-                await p.goto(base+'/#/about');await p.waitForURL(base+'/#about');
+                await p.waitForURL(base+'/lab/evidence/#forecast');
+                assert.equal(await p.locator('#forecast').count(),1);
+                await p.goto(base+'/#/about');await p.waitForURL(base+'/contact/');
                 const notfound=await p.goto(base+'/nonexistent-route/');
                 assert.equal(notfound.status(),404);
                 assert.match(await p.locator('h1').innerText(),/Page not found/);
@@ -107,7 +110,7 @@ jobs:
               }
             }finally{await b.close();fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(result,null,2))}
             console.log(JSON.stringify(result.map(({route,width,overflow,broken,errors,violations})=>({route,width,overflow,broken,errors,violations}))));
-            assert.equal(result.length,66);
+            assert.equal(result.length,72);
             assert.equal(result.filter(x=>x.overflow||x.broken.length||x.errors.length||x.violations.length).length,0,'Browser or automated accessibility findings present');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
