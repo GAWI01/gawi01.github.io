@@ -64,3 +64,48 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  production-smoke:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify published v3.2 routes and project evidence
+        run: |
+          python3 - <<'PY'
+          import urllib.request,time
+          base='https://gawi.no'
+          checks={'/':'gallery-progress-bar','/projects/':'bajazzo-public-480.webp','/lab/':'Applications &amp; tools','/contact/':'practical problems','/projects/sigdoctor/':'project-facts','/projects/bachelor-real-time-detection/':'Systems Coordinator','/projects/atlas/':'atlas-uncertainty-dark.svg','/projects/bajazzo/':'bajazzo-public-960.webp','/projects/fantasy-football-ai/':'project-facts','/docs/':'Documentation','/lab/evidence/':'id="telemetry"','/fantasyai/':'fantasyfootball-ai.vercel.app','/assets/cover-sigdoctor.svg':'READY','/assets/cover-atlas-dark.svg':'95% intervals','/google836c6d6bc922fc3a.html':'google-site-verification'}
+          def fetch(path):
+              req=urllib.request.Request(base+path,headers={'User-Agent':'GAWI production smoke test','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=12) as r:
+                  assert r.status==200 and r.geturl().startswith(base+'/'),path
+                  return r.read().decode()
+          for i in range(12):
+              try:
+                  assert checks['/'] in fetch('/');break
+              except Exception:
+                  if i==11:raise
+                  time.sleep(5)
+          for path,marker in checks.items():
+              assert marker in fetch(path),path
+              print('PASS',path)
+          for path in ('/assets/bajazzo-public-480.webp','/assets/fpl-transfer-320.webp'):
+              with urllib.request.urlopen(base+path,timeout=12) as r:
+                  assert r.status==200 and r.read(4)==b'RIFF',path
+                  print('PASS',path)
+          for path in ('/cv/','/docs/superpowers/'):
+              try:
+                  urllib.request.urlopen(base+path,timeout=12)
+              except urllib.error.HTTPError as e:
+                  assert e.code==404,(path,e.code)
+                  print('PASS not published',path)
+              else: raise AssertionError('Unexpected public path: '+path)
+          for url in ('https://fantasyfootball-ai.vercel.app/','https://bajazzo-platform.vercel.app/'):
+              try:
+                  with urllib.request.urlopen(url,timeout=15) as r: print('External frontend HTTP',r.status,url,'(not backend or payment validation)')
+              except Exception as e: print('External frontend unavailable or unverified:',url,str(e))
+          PY
