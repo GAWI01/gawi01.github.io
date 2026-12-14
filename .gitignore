@@ -2,3 +2,10 @@ node_modules/
 dist/
 .superpowers/
 .DS_Store
+
+# Private job-search documents and internal notes must stay outside this public repository.
+/cv/
+/docs/superpowers/
+*.pdf
+*.docx
+*.bundle
