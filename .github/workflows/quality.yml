@@ -1,0 +1,113 @@
+name: Portfolio browser quality
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Verify build privacy boundary
+        run: |
+          test ! -e dist/cv
+          test ! -e dist/docs/superpowers
+          test -z "$(find dist -type f \( -iname '*.pdf' -o -iname '*.docx' -o -iname '*.zip' \) -print)"
+          test -f dist/assets/social-card.png
+          BASE_PATH=/gawi-test/ npm run build
+          grep -q 'Disallow: /' dist/robots.txt
+          grep -q 'noindex,nofollow' dist/index.html
+          npm run build
+      - name: Install browser tools in temporary directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/gawi-tools"
+          cd "$RUNNER_TEMP/gawi-tools"
+          npm install --no-audit --no-fund playwright@1.56.1 axe-core@4.10.3 lighthouse@12
+          npx playwright install --with-deps chromium
+          npm ls --depth=0
+      - name: Start local static preview
+        run: |
+          npm run preview > "$RUNNER_TEMP/gawi-preview.log" 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:5173/ >/dev/null; then exit 0; fi; sleep 1; done
+          exit 1
+      - name: Browser navigation and accessibility
+        run: |
+          mkdir -p evidence
+          export EVIDENCE_DIR="$PWD/evidence"
+          cd "$RUNNER_TEMP/gawi-tools"
+          cat > verify.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const path=require('node:path');
+          const axe=require.resolve('axe-core/axe.min.js');
+          const base='http://127.0.0.1:5173', out=process.env.EVIDENCE_DIR;
+          const routes=['/','/projects/','/projects/atlas/','/projects/bajazzo/','/projects/bachelor-real-time-detection/','/projects/fantasy-football-ai/','/projects/sigdoctor/','/lab/','/docs/','/contact/'];
+          (async()=>{
+            const b=await chromium.launch();
+            const result=[];
+            try{
+              for(const width of [320,390,1440]){
+                const ctx=await b.newContext({viewport:{width,height:900},deviceScaleFactor:1});
+                const p=await ctx.newPage();
+                for(const route of routes){
+                  const errors=[];const listener=e=>errors.push(String(e));
+                  p.on('pageerror',listener);
+                  const r=await p.goto(base+route,{waitUntil:'networkidle'});
+                  assert.equal(r.status(),200,route);
+                  assert.equal(await p.locator('h1').count(),1,route);
+                  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+                  const broken=await p.locator('img').evaluateAll(imgs=>imgs.filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src));
+                  await p.addScriptTag({path:axe});
+                  const a=await p.evaluate(()=>axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
+                  result.push({route,width,status:r.status(),overflow,broken,errors,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))});
+                  if([390,1440].includes(width)&&['/','/projects/','/lab/'].includes(route))await p.screenshot({path:path.join(out,(route==='/'?'home':route.replaceAll('/',''))+'-'+width+'.png')});
+                  p.off('pageerror',listener);
+                }
+                await p.goto(base+'/lab/');
+                await p.locator('select[name=policy]').selectOption('disabled');
+                assert.equal(await p.locator('#status').innerText(),'BLIND');
+                await p.locator('#metric').selectOption('rmse');
+                assert.equal(await p.locator('#model-num').innerText(),'2.230');
+                await p.goto(base+'/#/about');await p.waitForURL(base+'/#about');
+                const notfound=await p.goto(base+'/nonexistent-route/');
+                assert.equal(notfound.status(),404);
+                assert.match(await p.locator('h1').innerText(),/Page not found/);
+                await ctx.close();
+              }
+            }finally{await b.close();fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(result,null,2))}
+            console.log(JSON.stringify(result.map(({route,width,overflow,broken,errors,violations})=>({route,width,overflow,broken,errors,violations}))));
+            assert.equal(result.length,30);
+            assert.equal(result.filter(x=>x.overflow||x.broken.length||x.errors.length||x.violations.length).length,0,'Browser or automated accessibility findings present');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node verify.cjs
+      - name: Lighthouse mobile audit (local preview)
+        if: always()
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH="$(cd "$RUNNER_TEMP/gawi-tools" && node -e "console.log(require('playwright').chromium.executablePath())")"
+          "$RUNNER_TEMP/gawi-tools/node_modules/.bin/lighthouse" http://127.0.0.1:5173/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$PWD/evidence/lighthouse-home.json" --quiet
+          node -e "const r=require('./evidence/lighthouse-home.json');console.log(JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]))))"
+      - name: Read live response headers (existing deployment only)
+        if: always()
+        run: |
+          mkdir -p evidence
+          curl -sSI --max-time 20 https://gawi.no/ | grep -Ei '^(HTTP/|strict-transport-security:|content-security-policy:|x-content-type-options:|x-frame-options:|referrer-policy:|permissions-policy:)' > evidence/live-headers.txt || true
+          cat evidence/live-headers.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gawi-quality-evidence
+          path: evidence/
+          retention-days: 30
