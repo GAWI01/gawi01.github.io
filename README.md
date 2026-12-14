@@ -20,7 +20,11 @@ The build writes dist/. Relative links support the existing /gawi-test/ preview 
 - Lab: simplified offline telemetry classifier and historical forecast metric comparison.
 - Documentation: pinned source references, not a new security audit or validation run.
 - The site focuses on technical projects; CVs are not published.
-- Original images for SigDoctor and FPL copied without modification; the bachelor project, ATLAS and Bajazzo have newly authored SVG diagrams based on reviewed evidence. The bachelor page separates Gabriel's documented Systems Coordinator role from five-person team results and does not claim a complete end-to-end pipeline. ATLAS archive tests rerun: 66 passed. No new backtest or Bajazzo test run. Private source, personal details, internal infrastructure and commercial documents excluded.
-- Private PDF reports are intentionally not published by this change; review for personal information before adding public copies.
+- Original images for SigDoctor and FPL copied without modification; the bachelor project, ATLAS and Bajazzo have newly authored SVG diagrams based on reviewed evidence. The bachelor page separates Gabriel's documented Systems Coordinator role from five-person team results and does not claim a complete end-to-end pipeline. ATLAS: 66 tests passed and frozen-data notebook results reproduced byte-for-byte on 14 December 2026. Bajazzo: 462 tests passed under Europe/Oslo, six skipped; public routes captured, release blockers documented. Private source, personal details, internal infrastructure and commercial documents excluded.
+- Private PDF reports are not published. Public content consists of reviewed case studies and public source links only.
 
 No DNS, email, hosting or domain settings changed. No personal data collection by this site. Existing GitHub Pages deployment behavior is retained.
+
+## Search and quality
+
+Canonical URLs, Open Graph and Twitter metadata, sitemap.xml, robots.txt and a custom 404 are included. Preview builds are marked noindex and disallow crawling. Browser verification and Lighthouse are run separately in CI; scores are environment-dependent. GitHub Pages controls platform response headers; no custom header configuration is claimed.
