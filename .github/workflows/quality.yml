@@ -33,7 +33,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gawi-tools"
           cd "$RUNNER_TEMP/gawi-tools"
           npm install --no-audit --no-fund playwright@1.56.1 axe-core@4.10.3 lighthouse@12
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           npm ls --depth=0
       - name: Start local static preview
         run: |
@@ -62,6 +62,7 @@ jobs:
                 const p=await ctx.newPage();
                 for(const theme of ['light','dark']){
                 await p.goto(base+'/');await p.locator('#theme-choice').selectOption(theme);
+                await p.waitForFunction(t=>document.querySelector('.theme-illustration').currentSrc.includes('-dark.svg')===(t==='dark'),theme);
                 for(const route of routes){
                   const errors=[];const listener=e=>errors.push(String(e));
                   p.on('pageerror',listener);
@@ -92,6 +93,10 @@ jobs:
                 await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft>0);
                 await p.locator('#gallery-prev').click();
                 await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft<5);
+                for(let i=0;i<6&&!await p.locator('#gallery-next').isDisabled();i++){await p.locator('#gallery-next').click();await p.waitForTimeout(100);}
+                assert.ok(await p.locator('#gallery-next').isDisabled());
+                for(let i=0;i<6&&!await p.locator('#gallery-prev').isDisabled();i++){await p.locator('#gallery-prev').click();await p.waitForTimeout(100);}
+                assert.ok(await p.locator('#gallery-prev').isDisabled());
                 await p.goto(base+'/lab/');
                 await p.locator('a[href="evidence/"]').click();
                 await p.waitForURL(base+'/lab/evidence/');
@@ -115,6 +120,35 @@ jobs:
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
           node verify.cjs
+      - name: WebKit mobile and desktop smoke tests
+        run: |
+          export EVIDENCE_DIR="$PWD/evidence"
+          cd "$RUNNER_TEMP/gawi-tools"
+          cat > webkit.cjs <<'JS'
+          const {webkit}=require('playwright');
+          const assert=require('node:assert/strict');
+          const base='http://127.0.0.1:5173';
+          (async()=>{const b=await webkit.launch();try{
+            for(const width of [390,1440]){
+              const ctx=await b.newContext({viewport:{width,height:900},hasTouch:width===390,colorScheme:'dark',reducedMotion:'reduce'});
+              const p=await ctx.newPage();
+              const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+              await p.goto(base+'/');await p.waitForFunction(()=>document.querySelector('.theme-illustration').currentSrc.includes('-dark.svg'));
+              await p.locator('#theme-choice').selectOption('light');await p.waitForFunction(()=>document.querySelector('.theme-illustration').currentSrc.endsWith('cover-sigdoctor.svg'));
+              await p.locator('#gallery-next').click();await p.waitForFunction(()=>document.querySelector('#project-gallery').scrollLeft>0);
+              for(let i=0;i<6;i++){if(await p.locator('#gallery-next').isDisabled())break;await p.locator('#gallery-next').click();await p.waitForTimeout(120);}
+              assert.ok(await p.locator('#gallery-next').isDisabled(),'Reached gallery end');
+              for(let i=0;i<6;i++){if(await p.locator('#gallery-prev').isDisabled())break;await p.locator('#gallery-prev').click();await p.waitForTimeout(120);}
+              assert.ok(await p.locator('#gallery-prev').isDisabled(),'Returned to start');
+              for(const route of ['/','/projects/','/lab/','/projects/bachelor-real-time-detection/','/projects/atlas/','/projects/bajazzo/','/projects/fantasy-football-ai/','/projects/sigdoctor/','/lab/evidence/','/contact/','/docs/','/fantasyai/']){
+                const r=await p.goto(base+route);assert.equal(r.status(),200,route);assert.equal(await p.locator('h1').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,route);
+              }
+              await p.goto(base+'/projects/atlas/');await p.locator('#theme-choice').selectOption('dark');await p.waitForFunction(()=>document.querySelector('.theme-illustration').currentSrc.includes('-dark.svg'));
+              assert.equal(errs.length,0,errs.join('\n'));await ctx.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node webkit.cjs
       - name: Lighthouse mobile audit (local preview)
         if: always()
         run: |
