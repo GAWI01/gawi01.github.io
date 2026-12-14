@@ -1,0 +1,75 @@
+name: Private history cleanup preflight
+on:
+  push:
+    branches: ['maintenance/privacy-history']
+    paths: ['.github/workflows/privacy-backup.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Backup and verify without modifying remote
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/privacy" "$GITHUB_WORKSPACE/evidence"
+          cd "$RUNNER_TEMP/privacy"
+          git clone --mirror --quiet https://github.com/GAWI01/gawi01.github.io.git original.git
+          git -C original.git rev-parse refs/heads/main^{tree} | grep -Fx f1d89018c8b027d34e5a25b0762e5a847ea4e894
+          git -C original.git for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags > refs-before.txt
+          git -C original.git bundle create "$PWD/original.bundle" --all
+          git -C original.git bundle verify "$PWD/original.bundle" > /dev/null 2>&1
+          git clone --mirror --quiet original.bundle verification.git
+          git -C verification.git for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags > refs-verified.txt
+          cmp refs-before.txt refs-verified.txt
+          sha256sum original.bundle > backup.sha256
+          cat > cert.pem <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIENzCCAp+gAwIBAgIUXdPqo2zApmvtigICL3no2Qdg+CcwDQYJKoZIhvcNAQEL
+          BQAwKzEpMCcGA1UEAwwgR0FXSSB0ZW1wb3JhcnkgYmFja3VwIGVuY3J5cHRpb24w
+          HhcNMjYxMjE0MDE1MjI3WhcNMjYxMjI4MDE1MjI3WjArMSkwJwYDVQQDDCBHQVdJ
+          IHRlbXBvcmFyeSBiYWNrdXAgZW5jcnlwdGlvbjCCAaIwDQYJKoZIhvcNAQEBBQAD
+          ggGPADCCAYoCggGBALQceXrBMwnQB8XYQrt3cKD/ldlvxvDGo39oXmAm54fh6NXv
+          7gy4h8zles8xeG1x+97qcs+BdnSZPhyCdIprqZXfHzBaQsMhS6g0G55VCwq2N9qa
+          ApAtVAa/PEvvICP2lSQGz9H/gzGNdKiNQ0ZXi3s/f3+YkFYFa3gmqdlbqUgy681N
+          Lba6ZQmpPO68+MqX3AvA+2zhrubrW31FdxvYeqYeXuCee7Wja6cLz2MtsIhsJ11b
+          Y4p8N82AYdZTEtRbxqCdlptqyfUDfCeNfUlR7WPxYpgCPox72IC0gDU5lBHoEVMN
+          qICp81QmuEQvSOi8ObvLZZHSmQJIsRAXIb3/mFG0kWgrSzn8W4fn4yF9clbjjGZT
+          13QsiqjywTR+ZRHbK+GefeHc7+SEWEit0hrn+yyuCMwlT1MDcMcYnG6Q/WQgpJQX
+          yAcstb0jcAlevgZqUrDUZtNu8V0GsOPLNL/PNhTBrKCYC1E0DlGH5xOMz7mt2jVB
+          G7iOZBap8LVwsHKBpQIDAQABo1MwUTAdBgNVHQ4EFgQUwAxrCV/jfqpADAvo+AwO
+          KStHHq4wHwYDVR0jBBgwFoAUwAxrCV/jfqpADAvo+AwOKStHHq4wDwYDVR0TAQH/
+          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEARs7PorFbkXTfZz7UnBUKAscq+bKG
+          TWyetOb3thM6Rp30s5OwVSO2POg95zPfHv9bmjgrWkRGndh+xTFa/eOplgieqPCw
+          LRJtQYZfxs4Met35DYlgAAudc8PGx6MisT0iqpSnnhre/g1cTOX2lnWZOhX5iXac
+          GeZZgWlCZ6qpSQViCAmpKWyYYmm/Lod/ujyLffrJW3wJD6TbW/QMlHmbLo4w/Yu4
+          pGKp7I6MsecJa/i7a+5d5SGrMs69IdUBv4WXKWVkmX5Ni/77s91UDk2x5DlyxW5P
+          zeC9imBEnrH67SDr8m8plMaP519Och6AgKCoQxopG9Y/fjk9J4qCx8OLKMse/XKZ
+          z6hMjPXtz5bmJhKfMwwUGRiB7Dj8Pw0jCDvzcMOwZbVX57ki/B1a5OSUkmo/qIFo
+          9mZ4IxuBtYzFSU/P36qrRHgJnt7VvgJP1TyqysRyVlNUsY5z36786TcodQqc1L9p
+          MURDB9Q0ycHjiurnSi+olAw74b+e1ynQbYFg
+          -----END CERTIFICATE-----
+          CERT
+          tar -cf original-backup.tar original.bundle refs-before.txt backup.sha256
+          openssl cms -encrypt -binary -aes256 -in original-backup.tar -outform DER -out "$GITHUB_WORKSPACE/evidence/private-backup.cms" cert.pem
+          test -s "$GITHUB_WORKSPACE/evidence/private-backup.cms"
+          echo "Encrypted backup created and original refs verified."
+          cp -a original.git filtered.git
+          python3 -m pip install --quiet git-filter-repo==2.47.0
+          git -C filtered.git filter-repo --force --invert-paths --path cv/ --path docs/superpowers/ > "$RUNNER_TEMP/privacy/filter.log" 2>&1
+          test "$(git -C filtered.git rev-parse refs/heads/main^{tree})" = f1d89018c8b027d34e5a25b0762e5a847ea4e894
+          test -z "$(git -C filtered.git log --all --format='%H' -- cv/ docs/superpowers/)"
+          git -C filtered.git for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags > refs-after.txt
+          diff -U0 refs-before.txt refs-after.txt > "$RUNNER_TEMP/privacy/ref-diff.txt" || test "$?" -eq 1
+          echo "Filtered main tree exactly matches current main tree; removed paths absent from all filtered refs."
+          echo "Preflight only. No remote refs updated."
+          printf 'Backup bundle verified; current main tree unchanged; targeted paths absent in filtered history.\n' > "$GITHUB_WORKSPACE/evidence/preflight.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: encrypted-private-history-backup
+          path: evidence/
+          retention-days: 1
+          if-no-files-found: error
